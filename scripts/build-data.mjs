@@ -30,7 +30,7 @@ const STAT_ORDER = ['hp', 'attack', 'defense', 'special-attack', 'special-defens
 console.log('Descargando especies…');
 const { pokemonspecies } = await gql(`{
   pokemonspecies(order_by:{id:asc}) {
-    id name generation_id is_legendary is_mythical is_baby
+    id name generation_id is_legendary is_mythical is_baby evolution_chain_id evolves_from_species_id
     pokemonspeciesnames(where:${EN}) { name genus }
     pokemons(where:{is_default:{_eq:true}}) {
       pokemontypes(order_by:{slot:asc}) { type { name } }
@@ -39,13 +39,16 @@ const { pokemonspecies } = await gql(`{
   }
 }`);
 
+// Etapa evolutiva: 1 = básico, 2 = primera evolución, 3 = segunda.
+const fromOf = new Map(pokemonspecies.map((s) => [s.id, s.evolves_from_species_id]));
+const stageOf = (id) => { let n = 1; for (let f = fromOf.get(id); f; f = fromOf.get(f)) n++; return n; };
 const species = pokemonspecies.map((s) => {
   const p = s.pokemons[0];
   const n = s.pokemonspeciesnames[0];
   const stats = STAT_ORDER.map((k) => p.pokemonstats.find((x) => x.stat.name === k)?.base_stat ?? 0);
   const flag = s.is_mythical ? 'M' : s.is_legendary ? 'L' : s.is_baby ? 'B' : '';
-  // [id, slug, nombre, categoría, gen, tipos, stats, flag]
-  return [s.id, s.name, n?.name ?? s.name, n?.genus ?? '', s.generation_id, p.pokemontypes.map((t) => t.type.name), stats, flag];
+  // [id, slug, nombre, categoría, gen, tipos, stats, flag, familia evolutiva, etapa]
+  return [s.id, s.name, n?.name ?? s.name, n?.genus ?? '', s.generation_id, p.pokemontypes.map((t) => t.type.name), stats, flag, s.evolution_chain_id ?? 0, stageOf(s.id)];
 });
 
 console.log('Descargando tipos…');

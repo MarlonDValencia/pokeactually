@@ -36,7 +36,10 @@ export function PokemonCard({ s, dex, fav }: { s: Species; dex: Dex; fav: boolea
   return (
     <a className="card" href={`#/p/${s.slug}`} style={{ '--c': c } as CSSProperties}>
       <div className="card-top">
-        <span className="card-num num">{pad(s.id)}</span>
+        <span className="card-num-wrap">
+          <span className="card-num num">{pad(s.id)}</span>
+          {s.stages > 1 && <StageDots stage={s.stage} stages={s.stages} />}
+        </span>
         {fav && <StarIcon className="card-fav" weight="fill" size={14} aria-label="Favorite" />}
       </div>
       <img className="card-img" src={artwork(s.id)} alt="" loading="lazy" decoding="async" width={120} height={120} />
@@ -45,6 +48,15 @@ export function PokemonCard({ s, dex, fav }: { s: Species; dex: Dex; fav: boolea
         {s.types.map((t) => <TypeBadge key={t} type={t} dex={dex} small />)}
       </div>
     </a>
+  );
+}
+
+/** Etapa evolutiva en puntos: ●○○ básico, ●●○ primera evolución, ●●● segunda. */
+export function StageDots({ stage, stages }: { stage: number; stages: number }) {
+  return (
+    <span className="stage-dots" role="img" aria-label={`Stage ${stage} of ${stages}`} title={`Stage ${stage} of ${stages}`}>
+      {Array.from({ length: stages }, (_, i) => <span key={i} className={i < stage ? 'on' : ''} />)}
+    </span>
   );
 }
 

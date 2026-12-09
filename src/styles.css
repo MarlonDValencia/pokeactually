@@ -140,6 +140,13 @@ button:not(:disabled):active, .card:active, .evo-card:active, .mini:active, .tab
 @media (hover: hover) { .card:hover { transform: translateY(-2px); } }
 .card-top { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; font-weight: 600; color: var(--muted); }
 .card-fav { color: var(--star); }
+.card-num-wrap { display: inline-flex; align-items: center; gap: 6px; }
+.stage-dots { display: inline-flex; gap: 3px; color: var(--text); } /* en la ficha toma el color del texto de la cabecera */
+.stage-dots > span { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid currentColor; opacity: 0.75; }
+.stage-dots > span.on { background: currentColor; }
+.hero-num-wrap { display: inline-flex; align-items: center; gap: 8px; }
+.hero-num-wrap .stage-dots { color: inherit; gap: 4px; }
+.hero-num-wrap .stage-dots > span { width: 9px; height: 9px; opacity: 0.9; }
 .card-img { width: 110px; height: 110px; object-fit: contain; margin: 2px 0 4px; }
 .card-name { font-weight: 700; text-align: center; line-height: 1.15; }
 .card-types { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; justify-content: center; }

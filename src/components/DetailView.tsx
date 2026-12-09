@@ -4,12 +4,12 @@ import type { CSSProperties, TouchEvent } from 'react';
 import type { ApiEvolutionChain, ApiPokemon, ApiSpecies, EvoNode } from '../lib/api';
 import { useJson } from '../lib/api';
 import type { Dex, Species } from '../lib/dex';
-import { GENERATIONS, STAT_NAMES, artwork, itemSprite, pad } from '../lib/dex';
+import { GENERATIONS, STAT_NAMES, artwork, itemSprite, pad, debutGame } from '../lib/dex';
 import { EGG_GROUPS, GROWTH, evoTexts, formLabel, methodLabel, methodRank, versionGroupLabel } from '../lib/evo';
 import { back, replace, useFavorites } from '../lib/store';
 import { defensiveChart, onColor, typeColor } from '../lib/types';
 import { Matchups } from './Matchups';
-import { MoveClass, SkeletonEvo, SkeletonLines, SkeletonRows, TypeBadge } from './common';
+import { MoveClass, SkeletonEvo, SkeletonLines, SkeletonRows, StageDots, TypeBadge } from './common';
 
 type Tab = 'info' | 'stats' | 'evo' | 'moves';
 const TABS: [Tab, string][] = [['info', 'Info'], ['stats', 'Stats'], ['evo', 'Evolution'], ['moves', 'Moves']];
@@ -106,7 +106,10 @@ function Detail({ dex, sp }: { dex: Dex; sp: Species }) {
         </div>
         <div className="hero-main">
           <div className="hero-text">
-            <span className="hero-num num">{pad(sp.id)}</span>
+            <span className="hero-num-wrap">
+              <span className="hero-num num">{pad(sp.id)}</span>
+              {sp.stages > 1 && <StageDots stage={sp.stage} stages={sp.stages} />}
+            </span>
             <h1>{sp.name}</h1>
             <div className="hero-genus">{sp.genus}</div>
             <div className="hero-types">{types.map((t) => <TypeBadge key={t} type={t} dex={dex} />)}</div>
@@ -196,6 +199,7 @@ function InfoTab({ dex, sp, p, s, types }: { dex: Dex; sp: Species; p: ApiPokemo
           <div><dt>Height</dt><dd>{p ? `${(p.height / 10).toLocaleString('en')} m` : LOADING}</dd></div>
           <div><dt>Weight</dt><dd>{p ? `${(p.weight / 10).toLocaleString('en')} kg` : LOADING}</dd></div>
           <div><dt>Generation</dt><dd>{gen ? `${gen[1]} · ${gen[2]}` : sp.gen}</dd></div>
+          <div><dt>Debut</dt><dd>{debutGame(sp.id, sp.gen)}</dd></div>
           <div><dt>Base exp.</dt><dd>{p ? p.base_experience ?? NONE : LOADING}</dd></div>
           <div><dt>Catch rate</dt><dd>{s ? `${s.capture_rate} (${captureChance(s.capture_rate)})` : LOADING}</dd></div>
           <div><dt>Base friendship</dt><dd>{s ? s.base_happiness ?? NONE : LOADING}</dd></div>

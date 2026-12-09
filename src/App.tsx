@@ -1,5 +1,5 @@
 import { IconContext, ShapesIcon, SquaresFourIcon, StarIcon, SwordIcon } from '@phosphor-icons/react';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DetailView } from './components/DetailView';
 import { ListView } from './components/ListView';
 import { BattleView } from './components/BattleView';
@@ -24,23 +24,31 @@ export default function App() {
     : 'list';
   const page = view === 'detail' || view === 'move'; // páginas de un Pokémon o un movimiento: siempre empiezan arriba
 
-  // Recordar el scroll de cada pestaña al entrar y salir del detalle.
+  // Recordar el scroll de cada pestaña al entrar y salir del detalle. Se guarda mientras se hace scroll, no al
+  // cambiar de vista: para entonces la lista ya está oculta, la página es más corta y el navegador ya recortó el scroll.
   const scrolls = useRef<Record<string, number>>({});
-  const prevKey = useRef<string>('');
+  const curKey = useRef<string>('');
   const key = page ? `${route[0]}/${route[1]}` : view;
+  useEffect(() => {
+    history.scrollRestoration = 'manual'; // el scroll lo maneja la app, no el navegador
+    const save = () => { if (curKey.current) scrolls.current[curKey.current] = window.scrollY; };
+    window.addEventListener('scroll', save, { passive: true });
+    return () => window.removeEventListener('scroll', save);
+  }, []);
   useLayoutEffect(() => {
-    if (prevKey.current) scrolls.current[prevKey.current] = window.scrollY;
-    prevKey.current = key;
+    curKey.current = key;
     window.scrollTo(0, page ? 0 : scrolls.current[key] ?? 0);
   }, [key, page]);
 
-  // Tocar "Pokédex" o "Favoritos" en la barra inferior deja esa lista como nueva: sin búsqueda, filtros ni orden,
-  // y arriba del todo. (Volver desde un Pokémon con la flecha sí conserva todo.) Batalla no se reinicia: es una partida en curso.
+  // "Pokédex" y "Favoritos" en la barra inferior, como en las apps del iPhone: desde otra pantalla vuelven a la lista
+  // tal como quedó; si ya estás en esa lista, la dejan como nueva (sin búsqueda, filtros ni orden) y arriba del todo.
+  // Batalla no se reinicia: es una partida en curso.
   const [resets, setResets] = useState({ list: 0, favs: 0 });
   const resetList = (which: ListTab) => () => {
+    if (view !== which) return;
     setResets((r) => ({ ...r, [which]: r[which] + 1 }));
     scrolls.current[which] = 0;
-    if (view === which) window.scrollTo(0, 0);
+    window.scrollTo(0, 0);
   };
 
   if (error) {
