@@ -172,40 +172,12 @@ function InfoTab({ dex, sp, p, s, types }: { dex: Dex; sp: Species; p: ApiPokemo
   const chart = useMemo(() => defensiveChart(dex, types), [dex, types]);
   const gen = GENERATIONS[sp.gen - 1];
 
+  // Orden pensado para batalla: primero debilidades y habilidades; la entrada de la Pokédex al final.
   return (
     <>
       <section className="panel">
-        <h2>Pokédex entry</h2>
-        {!s ? <SkeletonLines lines={3} /> : entries.length === 0 ? <p className="muted">No description available.</p> : (
-          <>
-            {(showAll ? entries : entries.slice(0, 1)).map(([txt, vers]) => (
-              <blockquote key={txt} className="flavor">
-                <p>{txt}</p>
-                <cite>{vers.join(' · ')}</cite>
-              </blockquote>
-            ))}
-            {entries.length > 1 && (
-              <button className="link-btn" onClick={() => setShowAll(!showAll)}>
-                {showAll ? 'Show less' : `Show all ${entries.length} entries`}
-              </button>
-            )}
-          </>
-        )}
-      </section>
-
-      <section className="panel">
-        <h2>Data</h2>
-        <dl className="facts">
-          <div><dt>Height</dt><dd>{p ? `${(p.height / 10).toLocaleString('en')} m` : LOADING}</dd></div>
-          <div><dt>Weight</dt><dd>{p ? `${(p.weight / 10).toLocaleString('en')} kg` : LOADING}</dd></div>
-          <div><dt>Generation</dt><dd>{gen ? `${gen[1]} · ${gen[2]}` : sp.gen}</dd></div>
-          <div><dt>Debut</dt><dd>{debutGame(sp.id, sp.gen)}</dd></div>
-          <div><dt>Base exp.</dt><dd>{p ? p.base_experience ?? NONE : LOADING}</dd></div>
-          <div><dt>Catch rate</dt><dd>{s ? `${s.capture_rate} (${captureChance(s.capture_rate)})` : LOADING}</dd></div>
-          <div><dt>Base friendship</dt><dd>{s ? s.base_happiness ?? NONE : LOADING}</dd></div>
-          <div><dt>Growth rate</dt><dd>{s ? GROWTH[s.growth_rate.name] ?? s.growth_rate.name : LOADING}</dd></div>
-          <div><dt>EV yield</dt><dd>{p ? evYield(p) : LOADING}</dd></div>
-        </dl>
+        <h2>Damage taken</h2>
+        <Matchups chart={chart} dex={dex} />
       </section>
 
       <section className="panel">
@@ -226,8 +198,18 @@ function InfoTab({ dex, sp, p, s, types }: { dex: Dex; sp: Species; p: ApiPokemo
       </section>
 
       <section className="panel">
-        <h2>Damage taken</h2>
-        <Matchups chart={chart} dex={dex} />
+        <h2>Data</h2>
+        <dl className="facts">
+          <div><dt>Height</dt><dd>{p ? `${(p.height / 10).toLocaleString('en')} m` : LOADING}</dd></div>
+          <div><dt>Weight</dt><dd>{p ? `${(p.weight / 10).toLocaleString('en')} kg` : LOADING}</dd></div>
+          <div><dt>Generation</dt><dd>{gen ? `${gen[1]} · ${gen[2]}` : sp.gen}</dd></div>
+          <div><dt>Debut</dt><dd>{debutGame(sp.id, sp.gen)}</dd></div>
+          <div><dt>Base exp.</dt><dd>{p ? p.base_experience ?? NONE : LOADING}</dd></div>
+          <div><dt>Catch rate</dt><dd>{s ? `${s.capture_rate} (${captureChance(s.capture_rate)})` : LOADING}</dd></div>
+          <div><dt>Base friendship</dt><dd>{s ? s.base_happiness ?? NONE : LOADING}</dd></div>
+          <div><dt>Growth rate</dt><dd>{s ? GROWTH[s.growth_rate.name] ?? s.growth_rate.name : LOADING}</dd></div>
+          <div><dt>EV yield</dt><dd>{p ? evYield(p) : LOADING}</dd></div>
+        </dl>
       </section>
 
       <section className="panel">
@@ -249,6 +231,25 @@ function InfoTab({ dex, sp, p, s, types }: { dex: Dex; sp: Species; p: ApiPokemo
             <div><dt>Egg groups</dt><dd>{s.egg_groups.map((g) => EGG_GROUPS[g.name] ?? g.name).join(', ')}</dd></div>
             <div><dt>Hatch time</dt><dd>{s.hatch_counter != null ? `${s.hatch_counter} cycles (~${(s.hatch_counter * 257).toLocaleString('en')} steps)` : NONE}</dd></div>
           </dl>
+        )}
+      </section>
+
+      <section className="panel">
+        <h2>Pokédex entry</h2>
+        {!s ? <SkeletonLines lines={3} /> : entries.length === 0 ? <p className="muted">No description available.</p> : (
+          <>
+            {(showAll ? entries : entries.slice(0, 1)).map(([txt, vers]) => (
+              <blockquote key={txt} className="flavor">
+                <p>{txt}</p>
+                <cite>{vers.join(' · ')}</cite>
+              </blockquote>
+            ))}
+            {entries.length > 1 && (
+              <button className="link-btn" onClick={() => setShowAll(!showAll)}>
+                {showAll ? 'Show less' : `Show all ${entries.length} entries`}
+              </button>
+            )}
+          </>
         )}
       </section>
     </>
