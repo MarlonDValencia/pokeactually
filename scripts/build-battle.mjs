@@ -38,7 +38,7 @@ for (const slug of Object.keys(dex.moves)) {
 }
 
 const ITEMS = [
-  'choice-band', 'choice-specs', 'life-orb', 'expert-belt', 'muscle-band', 'wise-glasses', 'assault-vest', 'eviolite', 'focus-sash',
+  'choice-band', 'choice-specs', 'life-orb', 'expert-belt', 'muscle-band', 'wise-glasses', 'assault-vest', 'eviolite', 'focus-sash', 'choice-scarf',
   // potenciadores de tipo
   'charcoal', 'mystic-water', 'magnet', 'miracle-seed', 'never-melt-ice', 'black-belt', 'poison-barb', 'soft-sand', 'sharp-beak',
   'twisted-spoon', 'silver-powder', 'hard-stone', 'spell-tag', 'dragon-fang', 'black-glasses', 'metal-coat', 'silk-scarf', 'fairy-feather',

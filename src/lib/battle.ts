@@ -33,7 +33,10 @@ export interface Side {
 }
 export type Weather = '' | 'sun' | 'rain' | 'sand' | 'snow';
 export type Terrain = '' | 'electric' | 'grassy' | 'psychic' | 'misty';
-export interface Field { level: number; doubles: boolean; weather: Weather; terrain: Terrain; crit: boolean }
+export interface Field {
+  level: number; doubles: boolean; weather: Weather; terrain: Terrain; crit: boolean;
+  trickRoom: boolean; tailwindMe: boolean; tailwindRival: boolean; // solo afectan a la velocidad
+}
 
 /** Inversión asumida en cada escenario: EVs (252 = máximo; en Champions equivale a 32 puntos) y naturaleza. */
 export interface Scenario { label: string; short: string; atkEV: number; atkNat: number; hpEV: number; defEV: number; defNat: number }
@@ -333,4 +336,102 @@ export function koText(r: ScenarioResult): string {
   if (r.max >= 50) return 'Possible 2HKO';
   const avg = (r.min + r.max) / 2;
   return avg > 0 ? `${Math.ceil(100 / avg)}HKO or more` : '';
+}
+
+// ---------------------------------------------------------------- Velocidad
+
+/** Habilidades que cambian la velocidad (con su condición). */
+export const SPEED_ABILITIES = new Set(['swift-swim', 'chlorophyll', 'sand-rush', 'slush-rush', 'surge-surfer', 'protosynthesis', 'quark-drive', 'slow-start']);
+
+/** Inversión en velocidad: mínima (0 EVs, 0 IVs y naturaleza que la baja, para Trick Room), sin invertir y máxima. */
+export const SPEED_SETS = [
+  { key: 'min', label: 'Min', ev: 0, iv: 0, nat: 0.9 },
+  { key: 'neutral', label: 'No investment', ev: 0, iv: 31, nat: 1 },
+  { key: 'max', label: 'Max', ev: 252, iv: 31, nat: 1.1 },
+] as const;
+type SpeedKey = (typeof SPEED_SETS)[number]['key'];
+
+export interface SpeedInfo { min: number; neutral: number; max: number; notes: string[] }
+
+const rawStat = (base: number, ev: number, iv: number, nat: number, level: number) =>
+  Math.floor((Math.floor(((2 * base + iv + Math.floor(ev / 4)) * level) / 100) + 5) * nat);
+
+/** Velocidad real de un lado en los tres niveles de inversión, con objeto, habilidad, clima/campo y Tailwind. */
+export function speedOf(dex: Dex, side: Side, field: Field, tailwind: boolean): SpeedInfo {
+  const abName = (a: string) => dex.abilities[a]?.[0] ?? a;
+  const ab = side.ability;
+  const notes: string[] = [];
+  const mods: number[] = [];
+  const add = (cond: boolean, mod: number, note: string) => { if (cond) { mods.push(mod); notes.push(note); } };
+  add(side.item === 'choice-scarf', 6144, 'Choice Scarf ×1.5');
+  add(ab === 'swift-swim' && field.weather === 'rain', 8192, `${abName(ab)} ×2 (rain)`);
+  add(ab === 'chlorophyll' && field.weather === 'sun', 8192, `${abName(ab)} ×2 (sun)`);
+  add(ab === 'sand-rush' && field.weather === 'sand', 8192, `${abName(ab)} ×2 (sand)`);
+  add(ab === 'slush-rush' && field.weather === 'snow', 8192, `${abName(ab)} ×2 (snow)`);
+  add(ab === 'surge-surfer' && field.terrain === 'electric', 8192, `${abName(ab)} ×2 (Electric Terrain)`);
+  add(ab === 'slow-start', 2048, `${abName(ab)} ×0.5 (first 5 turns)`);
+  add(tailwind, 8192, 'Tailwind ×2');
+  // Protosynthesis / Quark Drive: ×1.5 si la velocidad es su stat más alta (con sol o Campo Eléctrico).
+  const paradox = (ab === 'protosynthesis' && field.weather === 'sun') || (ab === 'quark-drive' && field.terrain === 'electric');
+  const out = { notes } as SpeedInfo;
+  let paradoxNoted = false;
+  for (const set of SPEED_SETS) {
+    let spe = rawStat(side.base[5], set.ev, set.iv, set.nat, field.level);
+    const others = side.base.slice(1, 5).map((b) => rawStat(b, 0, 31, 1, field.level));
+    const m = [...mods];
+    if (paradox && others.every((o) => spe > o)) {
+      m.push(6144);
+      if (!paradoxNoted) { notes.push(`${abName(ab)} ×1.5 (when Speed is its highest stat)`); paradoxNoted = true; }
+    }
+    out[set.key as SpeedKey] = applyMod(spe, m);
+  }
+  return out;
+}
+
+export interface SpeedVerdict {
+  first: 'me' | 'rival' | 'tie';
+  /** always: gana con cualquier inversión razonable; same: gana con la misma inversión; depends: depende de la inversión */
+  strength: 'always' | 'same' | 'depends';
+  text: string;
+  detail: string;
+  tag: string; // etiqueta en la fila del que va primero
+}
+
+/** Quién se mueve primero. Sin Trick Room se compara entre "sin invertir" y "máxima"; con Trick Room, entre "mínima" y "sin invertir". */
+export function speedVerdict(me: SpeedInfo, rival: SpeedInfo, names: { me: string; rival: string }, trickRoom: boolean): SpeedVerdict {
+  type Who = 'me' | 'rival';
+  const [lo, hi]: [SpeedKey, SpeedKey] = trickRoom ? ['min', 'neutral'] : ['neutral', 'max'];
+  const beats = (a: number, b: number) => (trickRoom ? a < b : a > b);
+  const sp = { me, rival };
+  const winner = (k: SpeedKey): Who | 'tie' => (me[k] === rival[k] ? 'tie' : beats(me[k], rival[k]) ? 'me' : 'rival');
+  const tr = trickRoom ? ' Trick Room is up: the slower one moves first.' : '';
+  const a = winner(lo); // los dos sin invertir (o al mínimo, con Trick Room)
+  const b = winner(hi); // los dos al máximo (o sin invertir, con Trick Room)
+  if (a === 'tie' && b === 'tie') {
+    return { first: 'tie', strength: 'same', tag: '', text: 'Speed tie', detail: `Same Speed with the same investment: a coin flip each turn.${tr}` };
+  }
+  if (a !== b) {
+    // Cambia según la inversión (o empatan en un extremo)
+    const say = (w: Who | 'tie') => (w === 'tie' ? 'speed tie' : `${names[w]} first`);
+    return {
+      first: b === 'tie' ? (a as Who) : b, strength: 'depends', text: 'Depends on investment',
+      tag: b === 'tie' ? (trickRoom ? 'Min: 1st' : 'No investment: 1st') : trickRoom ? 'No investment: 1st' : 'Max Speed: 1st',
+      detail: `${trickRoom ? 'Both at minimum' : 'No investment on either'}: ${say(a)}. ${trickRoom ? 'No investment on either' : 'Both at max Speed'}: ${say(b)}.${tr}`,
+    };
+  }
+  const w: Who = a !== 'tie' ? a : (b as Who);
+  const l: Who = w === 'me' ? 'rival' : 'me';
+  // Peor caso del ganador contra el mejor caso del perdedor
+  const wWorst = trickRoom ? sp[w][hi] : sp[w][lo];
+  const lBest = trickRoom ? sp[l][lo] : sp[l][hi];
+  if (beats(wWorst, lBest)) {
+    return {
+      first: w, strength: 'always', tag: '1st', text: `${names[w]} moves first`,
+      detail: `Always, even if ${names[l]} ${trickRoom ? 'minimizes' : 'maxes'} its Speed and ${names[w]} doesn't.${tr}`,
+    };
+  }
+  return {
+    first: w, strength: 'same', tag: '1st', text: `${names[w]} moves first`,
+    detail: `With the same investment. ${names[l]} only gets ahead if it ${trickRoom ? 'minimizes' : 'maxes'} its Speed and ${names[w]} doesn't.${tr}`,
+  };
 }

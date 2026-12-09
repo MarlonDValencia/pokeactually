@@ -448,3 +448,27 @@ button:not(:disabled):active, .card:active, .evo-card:active, .mini:active, .tab
   .hero h1 { font-size: 2.6rem; }
   .hero-main { min-height: 260px; }
 }
+
+/* ---------- Battle: velocidad (quién se mueve primero) ---------- */
+.speed-panel { display: grid; gap: 12px; border: 2px solid var(--accent); }
+.speed-panel.tie { border-color: var(--border); }
+.speed-verdict { display: flex; gap: 10px; align-items: flex-start; color: var(--accent); }
+.speed-panel.tie .speed-verdict { color: var(--text); }
+.speed-verdict strong { display: block; font-size: 1.35rem; line-height: 1.15; letter-spacing: -0.02em; }
+.speed-verdict p { color: var(--text); margin-top: 2px; }
+.speed-rows { display: grid; gap: 8px; }
+.speed-row { display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1.5px solid transparent; }
+.speed-row.first { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface-2)); }
+.speed-name { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.speed-tag { background: var(--accent-fill); color: var(--white); }
+.speed-base { display: flex; align-items: center; gap: 10px; }
+.speed-base .num { font-size: 1.15rem; font-weight: 700; min-width: 4.5em; text-align: right; }
+.speed-bar { flex: 1; height: 8px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--text) 12%, transparent); overflow: hidden; }
+.speed-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--muted); }
+.speed-row.first .speed-bar > span { background: var(--accent); }
+.speed-real { display: flex; flex-wrap: wrap; gap: 2px 0; }
+.speed-notes, .speed-prio { flex-basis: 100%; }
+.speed-prio { font-weight: 600; }
+.speed-toggles { margin: 0; }
+.prio { margin-left: 6px; font-size: 0.68rem; font-weight: 700; font-family: var(--font-mono); padding: 1px 6px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--muted); vertical-align: 2px; }
+.prio.up { background: var(--accent-fill); color: var(--white); }

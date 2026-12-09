@@ -1,9 +1,9 @@
-import { ArrowsLeftRightIcon, CaretDownIcon, MagnifyingGlassIcon, PlusIcon, SwordIcon, XIcon } from '@phosphor-icons/react';
+import { ArrowsLeftRightIcon, CaretDownIcon, LightningIcon, MagnifyingGlassIcon, PlusIcon, SwordIcon, XIcon } from '@phosphor-icons/react';
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import type { ApiPokemon, ApiSpecies } from '../lib/api';
 import { useJson } from '../lib/api';
 import type { BattleData, Field, MoveResult, Side, Terrain, Weather } from '../lib/battle';
-import { BERRY, DAMAGE_ABILITIES, SCENARIOS, TYPE_ITEM, calcMove, koText, useBattleData } from '../lib/battle';
+import { BERRY, DAMAGE_ABILITIES, SCENARIOS, SPEED_ABILITIES, TYPE_ITEM, calcMove, koText, speedOf, speedVerdict, useBattleData } from '../lib/battle';
 import type { Dex, Species } from '../lib/dex';
 import { norm, pad, pixelSprite } from '../lib/dex';
 import { formLabel } from '../lib/evo';
@@ -16,7 +16,7 @@ import { MoveClass, SkeletonRows, TypeBadge } from './common';
 interface Slot { id: number | null; form: string | null; ability: string; item: string }
 interface State { me: Slot; rival: Slot; field: Field; attacker: 'me' | 'rival' }
 const EMPTY: Slot = { id: null, form: null, ability: '', item: '' };
-const INITIAL: State = { me: EMPTY, rival: EMPTY, field: { level: 50, doubles: false, weather: '', terrain: '', crit: false }, attacker: 'rival' };
+const INITIAL: State = { me: EMPTY, rival: EMPTY, field: { level: 50, doubles: false, weather: '', terrain: '', crit: false, trickRoom: false, tailwindMe: false, tailwindRival: false }, attacker: 'rival' };
 const KEY = 'pokedex.battle';
 function loadState(): State {
   try {
@@ -42,7 +42,8 @@ function useSlot(dex: Dex, slot: Slot): { data: Loaded | null; loading: boolean;
     const p = poke.data;
     if (!sp || !p || (slot.form && !base.data)) return null;
     const abilities = p.abilities.map((a) => a.ability.name);
-    const ability = abilities.includes(slot.ability) ? slot.ability : abilities.find((a) => DAMAGE_ABILITIES.has(a)) ?? abilities[0] ?? '';
+    const ability = abilities.includes(slot.ability) ? slot.ability
+      : abilities.find((a) => DAMAGE_ABILITIES.has(a)) ?? abilities.find((a) => SPEED_ABILITIES.has(a)) ?? abilities[0] ?? '';
     const moveSrc = p.moves.length ? p.moves : base.data?.moves ?? [];
     return {
       sp,
@@ -91,6 +92,8 @@ export function BattleView({ dex }: { dex: Dex }) {
         <SlotCard label="You" dex={dex} bd={bd} slot={state.me} loaded={me} onPick={() => setPicking('me')} onChange={(p) => setSlot('me', p)} />
         <SlotCard label="Opponent" dex={dex} bd={bd} slot={state.rival} loaded={rival} onPick={() => setPicking('rival')} onChange={(p) => setSlot('rival', p)} />
       </div>
+
+      {me.data && rival.data && <SpeedPanel dex={dex} me={me.data} rival={rival.data} field={f} setField={setField} />}
 
       <details className="panel conditions">
         <summary>
@@ -166,6 +169,64 @@ function conditionsSummary(f: Field) {
   return parts.join(' · ');
 }
 
+// ---------- Velocidad: quién se mueve primero ----------
+
+function SpeedPanel({ dex, me, rival, field, setField }: { dex: Dex; me: Loaded; rival: Loaded; field: Field; setField: (p: Partial<Field>) => void }) {
+  const sMe = speedOf(dex, me.side, field, field.tailwindMe);
+  const sRival = speedOf(dex, rival.side, field, field.tailwindRival);
+  const v = speedVerdict(sMe, sRival, { me: me.sp.name, rival: rival.sp.name }, field.trickRoom);
+  const [lo, hi] = field.trickRoom ? (['min', 'neutral'] as const) : (['neutral', 'max'] as const);
+  const priority = (l: Loaded) =>
+    [...new Set(l.moves)]
+      .map((m) => [m, dex.moves[m]] as const)
+      .filter(([, m]) => m && m[6] > 0 && m[2] !== 's')
+      .sort((a, b) => b[1][6] - a[1][6] || a[1][0].localeCompare(b[1][0], 'en'));
+  const rows = [['me', 'You', me, sMe] as const, ['rival', 'Opponent', rival, sRival] as const];
+  return (
+    <section className={`panel speed-panel${v.first === 'tie' ? ' tie' : ''}`} aria-live="polite">
+      <div className="speed-verdict">
+        <LightningIcon size={26} weight="fill" aria-hidden />
+        <div>
+          <strong>{v.text}</strong>
+          <p className="small">{v.detail}</p>
+        </div>
+      </div>
+      <div className="speed-rows">
+        {rows.map(([who, label, l, s]) => {
+          const prio = priority(l);
+          return (
+            <div key={who} className={`speed-row${v.first === who ? ' first' : ''}`}>
+              <div className="speed-name">
+                <span className="muted small">{label}</span>
+                <strong>{l.sp.name}</strong>
+                {v.first === who && <span className="tag speed-tag">{v.tag}</span>}
+              </div>
+              <div className="speed-base">
+                <span className="speed-bar"><span style={{ width: `${Math.min(100, (l.side.base[5] / 200) * 100)}%` }} /></span>
+                <span className="num"><span className="muted small">Base</span> {l.side.base[5]}</span>
+              </div>
+              <div className="speed-real small">
+                <span className="num">Lv. {field.level}: {s[lo]}-{s[hi]}</span>
+                <span className="muted"> ({field.trickRoom ? 'min to no investment' : 'no investment to max'})</span>
+                {s.notes.length > 0 && <span className="speed-notes">{s.notes.join(' · ')}</span>}
+                {prio.length > 0 && (
+                  <span className="speed-prio">Priority: {prio.map(([, m]) => `${m[0]} +${m[6]}`).join(', ')}</span>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="chips speed-toggles">
+        <button className={`chip${field.tailwindMe ? ' on' : ''}`} aria-pressed={field.tailwindMe} onClick={() => setField({ tailwindMe: !field.tailwindMe })}>Tailwind (you)</button>
+        <button className={`chip${field.tailwindRival ? ' on' : ''}`} aria-pressed={field.tailwindRival} onClick={() => setField({ tailwindRival: !field.tailwindRival })}>Tailwind (opponent)</button>
+        <button className={`chip${field.trickRoom ? ' on' : ''}`} aria-pressed={field.trickRoom} onClick={() => setField({ trickRoom: !field.trickRoom })}>Trick Room</button>
+      </div>
+      <p className="muted small">Weather and terrain (in Conditions) count for abilities like Swift Swim or Chlorophyll. Choice Scarf is in each Pokémon's items.</p>
+    </section>
+  );
+}
+
 // ---------- Tarjeta de cada lado ----------
 
 function SlotCard({ label, dex, bd, slot, loaded, onPick, onChange }: {
@@ -174,6 +235,7 @@ function SlotCard({ label, dex, bd, slot, loaded, onPick, onChange }: {
   const sp = slot.id ? dex.byId.get(slot.id) : null;
   const d = loaded.data;
   const itemKeys = bd ? Object.keys(bd.items) : [];
+  const general = itemKeys.filter((k) => !TYPE_ITEM[k] && !BERRY[k]);
   const itemLabel = (k: string) => bd!.items[k] + (TYPE_ITEM[k] ? ` (${dex.types[TYPE_ITEM[k]].name})` : BERRY[k] ? ` (${dex.types[BERRY[k]].name})` : '');
   return (
     <section className="slot panel">
@@ -209,9 +271,9 @@ function SlotCard({ label, dex, bd, slot, loaded, onPick, onChange }: {
           <label className="select-label">Item
             <select value={slot.item} onChange={(e) => onChange({ item: e.target.value })}>
               <option value="">No item</option>
-              <optgroup label="Items">{itemKeys.slice(0, 9).map((k) => <option key={k} value={k}>{itemLabel(k)}</option>)}</optgroup>
-              <optgroup label="Type boosters ×1.2">{itemKeys.slice(9, 27).map((k) => <option key={k} value={k}>{itemLabel(k)}</option>)}</optgroup>
-              <optgroup label="Berries that weaken a super-effective hit">{itemKeys.slice(27).map((k) => <option key={k} value={k}>{itemLabel(k)}</option>)}</optgroup>
+              <optgroup label="Items">{general.map((k) => <option key={k} value={k}>{itemLabel(k)}</option>)}</optgroup>
+              <optgroup label="Type boosters ×1.2">{itemKeys.filter((k) => TYPE_ITEM[k]).map((k) => <option key={k} value={k}>{itemLabel(k)}</option>)}</optgroup>
+              <optgroup label="Berries that weaken a super-effective hit">{itemKeys.filter((k) => BERRY[k]).map((k) => <option key={k} value={k}>{itemLabel(k)}</option>)}</optgroup>
             </select>
           </label>
         </div>
@@ -268,7 +330,7 @@ function Results({ dex, bd, atk, def, field, attackerLabel, defenderLabel, onSwa
           return (
             <div key={r.slug} className={`dmg-row${isOpen ? ' open' : ''}${r.immune ? ' immune' : ''}`} onClick={() => setOpen(isOpen ? null : r.slug)}>
               <span className="mv-name">
-                <span className="mv-title">{m[0]}</span>
+                <span className="mv-title">{m[0]}{m[6] !== 0 && <span className={`prio${m[6] > 0 ? ' up' : ''}`} title="Priority">{m[6] > 0 ? '+' : ''}{m[6]}</span>}</span>
                 <span className="mv-meta"><TypeBadge type={r.type} dex={dex} small /><MoveClass c={r.cat} /></span>
               </span>
               <span className={`dmg-eff eff m${String(r.eff).replace('.', '')}`}>{fmtMult(r.eff)}</span>
