@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import type { CSSProperties } from 'react';
 import type { Dex } from '../lib/dex';
 import { pixelSprite } from '../lib/dex';
-import { defensiveChart, fmtMult, offensiveChart, typeColor } from '../lib/types';
+import { defensiveChart, fmtMult, offensiveChart } from '../lib/types';
 import { Matchups } from './Matchups';
+import { TypeBadge, TypeChip } from './common';
 
 export function TypesView({ dex }: { dex: Dex }) {
   const [sel, setSel] = useState<string[]>(['fire']);
@@ -20,16 +20,9 @@ export function TypesView({ dex }: { dex: Dex }) {
         <h1>Tipos</h1>
         <p className="muted">Elige uno o dos tipos para ver debilidades, resistencias y cobertura ofensiva.</p>
       </header>
-      <div className="chips types-picker">
+      <div className={`chips type-filter types-picker${sel.length ? ' has-sel' : ''}`}>
         {Object.keys(dex.types).map((t) => (
-          <button
-            key={t}
-            className={`chip type-chip${sel.includes(t) ? ' on' : ''}`}
-            style={{ '--c': typeColor(t) } as CSSProperties}
-            onClick={() => toggle(t)}
-          >
-            {dex.types[t].es}
-          </button>
+          <TypeChip key={t} type={t} dex={dex} on={sel.includes(t)} onClick={() => toggle(t)} />
         ))}
       </div>
 
@@ -45,16 +38,16 @@ export function TypesView({ dex }: { dex: Dex }) {
         const groups: [number, string][] = [[2, 'Súper eficaz contra'], [0.5, 'Poco eficaz contra'], [0, 'Sin efecto contra']];
         return (
           <section className="panel" key={t}>
-            <h2>Atacando con <span style={{ color: typeColor(t) }}>{dex.types[t].es}</span></h2>
+            <h2 className="h2-badge">Atacando con <TypeBadge type={t} dex={dex} /></h2>
             {groups.map(([m, label]) => {
               const list = Object.keys(off).filter((d) => off[d] === m);
               if (!list.length) return null;
               return (
                 <div className="mu-row" key={m}>
-                  <span className={`mu-mult m${String(m).replace('.', '')}`}>{fmtMult(m)}</span>
+                  <span className={`mu-mult num m${String(m).replace('.', '')}`}>{fmtMult(m)}</span>
                   <span className="mu-label">{label}</span>
                   <div className="mu-types">
-                    {list.map((d) => <span key={d} className="type-badge small" style={{ background: typeColor(d) }}>{dex.types[d].es}</span>)}
+                    {list.map((d) => <TypeBadge key={d} type={d} dex={dex} small />)}
                   </div>
                 </div>
               );

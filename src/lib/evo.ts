@@ -81,6 +81,21 @@ export const GROWTH: Record<string, string> = {
   slow: 'Lento', medium: 'Medio', fast: 'Rápido', 'medium-slow': 'Parabólico',
   'slow-then-very-fast': 'Errático', 'fast-then-very-slow': 'Fluctuante',
 };
+// Formas de aprender movimientos, en el orden en que se muestran.
+// PokeAPI agrega métodos nuevos con cada juego (p. ej. `train` en Pokémon Champions),
+// así que los desconocidos también se muestran, al final y con el nombre en inglés.
 export const METHODS: [string, string][] = [
   ['level-up', 'Nivel'], ['machine', 'MT'], ['egg', 'Huevo'], ['tutor', 'Tutor'],
+  ['reminder', 'Recordador'], ['train', 'Entrenamiento'], ['form-change', 'Cambio de forma'],
+  ['zygarde-cube', 'Cubo Zygarde'], ['light-ball-egg', 'Huevo (Bola Luminosa)'],
 ];
+export const methodLabel = (m: string) => METHODS.find(([k]) => k === m)?.[1] ?? pretty(m);
+export const methodRank = (m: string) => {
+  const i = METHODS.findIndex(([k]) => k === m);
+  return i < 0 ? METHODS.length : i;
+};
+
+// Grupos de versiones que PokeAPI aún no tiene traducidos.
+const VG_FALLBACK: Record<string, string> = { champions: 'Pokémon Champions' };
+export const versionGroupLabel = (slug: string, es: string | undefined) =>
+  es && es !== slug ? es : VG_FALLBACK[slug] ?? pretty(slug);

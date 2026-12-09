@@ -1,10 +1,9 @@
 import { useDeferredValue, useMemo, useState } from 'react';
-import type { CSSProperties } from 'react';
+import { ArrowDownIcon, ArrowUpIcon, FunnelSimpleIcon, MagnifyingGlassIcon, StarIcon } from '@phosphor-icons/react';
 import type { Dex, Species } from '../lib/dex';
 import { GENERATIONS, STAT_SHORT, norm } from '../lib/dex';
 import { useFavorites } from '../lib/store';
-import { typeColor } from '../lib/types';
-import { PokemonCard } from './common';
+import { PokemonCard, TypeChip } from './common';
 
 type Sort = 'id' | 'name' | 'bst' | `s${number}`;
 const SORTS: [Sort, string][] = [
@@ -58,33 +57,31 @@ export function ListView({ dex, favOnly }: { dex: Dex; favOnly: boolean }) {
       <header className="list-header">
         <h1>{favOnly ? 'Favoritos' : 'Pokéctually'}</h1>
         <div className="search-row">
-          <input
+          <label className="search-box">
+            <MagnifyingGlassIcon className="search-icon" size={18} aria-hidden />
+            <input
             type="search"
-            placeholder="Buscar por nombre o número"
+            placeholder="Nombre o número"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             enterKeyHint="search"
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
+            aria-label="Buscar Pokémon"
           />
+          </label>
           <button className={`filter-btn${open ? ' on' : ''}`} onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-            Filtros{activeFilters > 0 && <span className="dot">{activeFilters}</span>}
+            <FunnelSimpleIcon size={18} aria-hidden />
+            Filtros{activeFilters > 0 && <span className="dot num">{activeFilters}</span>}
           </button>
         </div>
         {open && (
           <div className="filters">
             <div className="filter-label">Tipo <small>(hasta 2)</small></div>
-            <div className="chips">
+            <div className={`chips type-filter${types.length ? ' has-sel' : ''}`}>
               {Object.keys(dex.types).map((t) => (
-                <button
-                  key={t}
-                  className={`chip type-chip${types.includes(t) ? ' on' : ''}`}
-                  style={{ '--c': typeColor(t) } as CSSProperties}
-                  onClick={() => toggleType(t)}
-                >
-                  {dex.types[t].es}
-                </button>
+                <TypeChip key={t} type={t} dex={dex} on={types.includes(t)} onClick={() => toggleType(t)} />
               ))}
             </div>
             <div className="filter-label">Generación</div>
@@ -105,7 +102,10 @@ export function ListView({ dex, favOnly }: { dex: Dex; favOnly: boolean }) {
             <div className="chips">
               {SORTS.map(([v, l]) => (
                 <button key={v} className={`chip${sort === v ? ' on' : ''}`} onClick={() => (sort === v ? setDesc((d) => !d) : (setSort(v), setDesc(false)))}>
-                  {l}{sort === v && (desc !== (v !== 'id' && v !== 'name') ? ' ↓' : ' ↑')}
+                  {l}
+                  {sort === v && (desc !== (v !== 'id' && v !== 'name')
+                    ? <ArrowDownIcon size={14} aria-label="descendente" />
+                    : <ArrowUpIcon size={14} aria-label="ascendente" />)}
                 </button>
               ))}
             </div>
@@ -120,16 +120,28 @@ export function ListView({ dex, favOnly }: { dex: Dex; favOnly: boolean }) {
       </header>
 
       {favOnly && favs.length === 0 ? (
-        <p className="empty">Aún no tienes favoritos. Toca ★ en cualquier Pokémon para guardarlo aquí.</p>
+        <div className="empty">
+          <StarIcon size={40} aria-hidden />
+          <p className="empty-title">Aún no tienes favoritos</p>
+          <p>Abre cualquier Pokémon y toca la estrella para guardarlo aquí.</p>
+          <a className="btn" href="#/">Ir a la Pokédex</a>
+        </div>
       ) : list.length === 0 ? (
-        <p className="empty">Ningún Pokémon coincide con la búsqueda.</p>
+        <div className="empty">
+          <MagnifyingGlassIcon size={40} aria-hidden />
+          <p className="empty-title">Ningún Pokémon coincide</p>
+          <p>Prueba con otro nombre o número, o quita algún filtro.</p>
+          {(q || activeFilters > 0) && (
+            <button className="btn" onClick={() => { setQ(''); setTypes([]); setGens([]); setCat(''); }}>Limpiar búsqueda y filtros</button>
+          )}
+        </div>
       ) : (
         <div className="grid">
           {list.map((s) => (
             <div key={s.id} className="grid-cell">
               <PokemonCard s={s} dex={dex} fav={favIds.has(s.id)} />
               {showStat && (
-                <span className="card-stat">{sort === 'bst' ? s.bst : s.stats[Number(sort.slice(1))]}</span>
+                <span className="card-stat num">{sort === 'bst' ? s.bst : s.stats[Number(sort.slice(1))]}</span>
               )}
             </div>
           ))}

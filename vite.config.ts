@@ -30,7 +30,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,json,svg}'],
+        globPatterns: ['**/*.{js,css,html,png,json,svg}', '**/*-latin-*wght-normal-*.woff2', '**/*-latin-ext-*wght-normal-*.woff2'],
         runtimeCaching: [
           {
             // Datos de PokeAPI: se guardan para uso offline.

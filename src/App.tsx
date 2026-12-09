@@ -1,8 +1,9 @@
+import { IconContext, ShapesIcon, SquaresFourIcon, StarIcon } from '@phosphor-icons/react';
 import { useLayoutEffect, useRef } from 'react';
 import { DetailView } from './components/DetailView';
 import { ListView } from './components/ListView';
 import { TypesView } from './components/TypesView';
-import { Spinner } from './components/common';
+import { SkeletonGrid } from './components/common';
 import { useDex } from './lib/dex';
 import { useRoute } from './lib/store';
 
@@ -31,11 +32,13 @@ export default function App() {
       </div>
     );
   }
-  if (!dex) return <Spinner label="Cargando Pokédex…" />;
+  if (!dex) return <SkeletonGrid />;
 
   const listMode = view === 'list' || view === 'favs';
+  const tab = (on: boolean) => ({ className: on ? 'on' : '', 'aria-current': on ? ('page' as const) : undefined });
   return (
-    <>
+    // Un solo peso de ícono para toda la app.
+    <IconContext.Provider value={{ weight: 'bold', size: 20 }}>
       <main>
         {/* La lista se mantiene montada para no perder búsqueda ni filtros. */}
         <div hidden={!listMode}>
@@ -45,10 +48,10 @@ export default function App() {
         {view === 'types' && <TypesView dex={dex} />}
       </main>
       <nav className="tabbar">
-        <a href="#/" className={view === 'list' ? 'on' : ''}><span className="tb-icon">◓</span>Pokédex</a>
-        <a href="#/favoritos" className={view === 'favs' ? 'on' : ''}><span className="tb-icon">★</span>Favoritos</a>
-        <a href="#/tipos" className={view === 'types' ? 'on' : ''}><span className="tb-icon">◈</span>Tipos</a>
+        <a href="#/" {...tab(view === 'list')}><SquaresFourIcon size={24} weight={view === 'list' ? 'fill' : 'bold'} aria-hidden />Pokédex</a>
+        <a href="#/favoritos" {...tab(view === 'favs')}><StarIcon size={24} weight={view === 'favs' ? 'fill' : 'bold'} aria-hidden />Favoritos</a>
+        <a href="#/tipos" {...tab(view === 'types')}><ShapesIcon size={24} weight={view === 'types' ? 'fill' : 'bold'} aria-hidden />Tipos</a>
       </nav>
-    </>
+    </IconContext.Provider>
   );
 }
