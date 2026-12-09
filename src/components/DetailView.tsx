@@ -1,0 +1,469 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { CSSProperties, TouchEvent } from 'react';
+import type { ApiEvolutionChain, ApiPokemon, ApiSpecies, EvoNode } from '../lib/api';
+import { useJson } from '../lib/api';
+import type { Dex, Species } from '../lib/dex';
+import { GENERATIONS, STAT_NAMES, artwork, itemSprite, pad } from '../lib/dex';
+import { EGG_GROUPS, GROWTH, METHODS, evoTexts, formLabel } from '../lib/evo';
+import { back, replace, useFavorites } from '../lib/store';
+import { defensiveChart, typeColor } from '../lib/types';
+import { Matchups } from './Matchups';
+import { MoveClass, Spinner, TypeBadge } from './common';
+
+type Tab = 'info' | 'stats' | 'evo' | 'moves';
+const TABS: [Tab, string][] = [['info', 'Info'], ['stats', 'Estadísticas'], ['evo', 'Evolución'], ['moves', 'Movimientos']];
+let lastTab: Tab = 'info'; // se mantiene al pasar de un Pokémon a otro
+let lastShiny = false;
+
+export function DetailView({ dex, slug }: { dex: Dex; slug: string }) {
+  const sp = dex.bySlug.get(slug);
+  if (!sp) {
+    return (
+      <div className="page">
+        <p className="empty">No encontré “{slug}”. <a href="#/">Volver a la Pokédex</a></p>
+      </div>
+    );
+  }
+  return <Detail key={sp.id} dex={dex} sp={sp} />;
+}
+
+function Detail({ dex, sp }: { dex: Dex; sp: Species }) {
+  const [tab, setTabState] = useState<Tab>(lastTab);
+  const [shiny, setShinyState] = useState(lastShiny);
+  const [form, setForm] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const { isFav, toggle } = useFavorites();
+  const setTab = (t: Tab) => setTabState((lastTab = t));
+  const setShiny = (v: boolean) => setShinyState((lastShiny = v));
+
+  const species = useJson<ApiSpecies>(`pokemon-species/${sp.id}`);
+  const poke = useJson<ApiPokemon>(form ? `pokemon/${form}` : `pokemon/${sp.id}`);
+  const evo = useJson<ApiEvolutionChain>(species.data?.evolution_chain?.url ?? null);
+  const p = poke.data;
+
+  const types = p ? p.types.map((t) => t.type.name) : sp.types;
+  const stats = p ? p.stats.map((s) => s.base_stat) : sp.stats;
+  const art = p?.sprites.other?.['official-artwork'];
+  const img = (shiny ? art?.front_shiny : art?.front_default) ?? (form ? null : artwork(sp.id, shiny)) ?? p?.sprites.front_default;
+
+  const prev = dex.byId.get(sp.id - 1);
+  const next = dex.byId.get(sp.id + 1);
+
+  // Flechas del teclado en PC
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+      if (e.key === 'ArrowLeft' && prev) replace(`/p/${prev.slug}`);
+      if (e.key === 'ArrowRight' && next) replace(`/p/${next.slug}`);
+      if (e.key === 'Escape') back();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [prev, next]);
+
+  // Deslizar en el móvil
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = (e: TouchEvent) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY });
+  const onTouchEnd = (e: TouchEvent) => {
+    if (!touch.current) return;
+    const dx = e.changedTouches[0].clientX - touch.current.x;
+    const dy = e.changedTouches[0].clientY - touch.current.y;
+    touch.current = null;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      const target = dx < 0 ? next : prev;
+      if (target) replace(`/p/${target.slug}`);
+    }
+  };
+
+  const playCry = () => {
+    const url = p?.cries?.latest ?? p?.cries?.legacy;
+    if (!url) return;
+    const a = new Audio(url);
+    a.volume = 0.5;
+    a.play().catch(() => {
+      setToast('Tu navegador no pudo reproducir el grito.');
+      setTimeout(() => setToast(null), 2500);
+    });
+  };
+
+  const c1 = typeColor(types[0]);
+  const c2 = typeColor(types[1] ?? types[0]);
+  const fav = isFav(sp.id);
+
+  return (
+    <div className="detail" style={{ '--c1': c1, '--c2': c2 } as CSSProperties}>
+      <div className="hero" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+        <div className="hero-bar">
+          <button className="icon-btn" onClick={back} aria-label="Volver">‹</button>
+          <div className="hero-actions">
+            <button className={`icon-btn${shiny ? ' on' : ''}`} onClick={() => setShiny(!shiny)} aria-label="Variocolor" title="Variocolor (shiny)">✦</button>
+            {p?.cries?.latest && <button className="icon-btn" onClick={playCry} aria-label="Escuchar grito" title="Escuchar grito">♪</button>}
+            <button className={`icon-btn${fav ? ' on' : ''}`} onClick={() => toggle(sp.id)} aria-label="Favorito" title="Favorito">{fav ? '★' : '☆'}</button>
+          </div>
+        </div>
+        <div className="hero-main">
+          <div className="hero-text">
+            <span className="hero-num">{pad(sp.id)}</span>
+            <h1>{sp.name}</h1>
+            <div className="hero-genus">{sp.genus}</div>
+            <div className="hero-types">{types.map((t) => <TypeBadge key={t} type={t} dex={dex} />)}</div>
+            {sp.flag && <div className="hero-flag">{{ L: 'Legendario', M: 'Singular', B: 'Bebé' }[sp.flag]}</div>}
+          </div>
+          <div className="hero-img-wrap">
+            {img ? <img className="hero-img" src={img} alt={sp.name} /> : <div className="hero-img placeholder" />}
+          </div>
+        </div>
+        <div className="hero-nav">
+          {prev ? <button onClick={() => replace(`/p/${prev.slug}`)}>‹ {pad(prev.id)} {prev.name}</button> : <span />}
+          {next ? <button onClick={() => replace(`/p/${next.slug}`)}>{next.name} {pad(next.id)} ›</button> : <span />}
+        </div>
+      </div>
+
+      {species.data && species.data.varieties.length > 1 && (
+        <div className="forms chips">
+          {species.data.varieties.map((v) => {
+            const val = v.is_default ? null : v.pokemon.name;
+            return (
+              <button key={v.pokemon.name} className={`chip${form === val ? ' on' : ''}`} onClick={() => setForm(val)}>
+                {v.is_default ? 'Normal' : formLabel(v.pokemon.name, sp.slug)}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <nav className="tabs">
+        {TABS.map(([t, l]) => (
+          <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{l}</button>
+        ))}
+      </nav>
+
+      <div className="tab-body">
+        {(poke.error || species.error) && <p className="error">{poke.error ?? species.error}</p>}
+        {tab === 'info' && <InfoTab dex={dex} sp={sp} p={p} s={species.data} types={types} />}
+        {tab === 'stats' && <StatsTab dex={dex} stats={stats} p={p} />}
+        {tab === 'evo' && (evo.data ? <EvoTab dex={dex} chain={evo.data.chain} current={sp.slug} /> : !species.error && <Spinner />)}
+        {tab === 'moves' && (p ? <MovesTab dex={dex} p={p} types={types} /> : !poke.error && <Spinner />)}
+      </div>
+      {toast && <div className="toast">{toast}</div>}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- Info
+function InfoTab({ dex, sp, p, s, types }: { dex: Dex; sp: Species; p: ApiPokemon | null; s: ApiSpecies | null; types: string[] }) {
+  const entries = useMemo(() => {
+    if (!s) return [];
+    const map = new Map<string, string[]>();
+    for (const e of s.flavor_text_entries) {
+      if (e.language.name !== 'es') continue;
+      const txt = e.flavor_text.replace(/[\n\f­]+/g, ' ').replace(/\s+/g, ' ').trim();
+      map.set(txt, [...(map.get(txt) ?? []), dex.versions[e.version.name] ?? e.version.name]);
+    }
+    return [...map.entries()].reverse();
+  }, [s, dex]);
+  const [showAll, setShowAll] = useState(false);
+  const chart = useMemo(() => defensiveChart(dex, types), [dex, types]);
+  const gen = GENERATIONS[sp.gen - 1];
+
+  return (
+    <>
+      <section className="panel">
+        <h2>Entrada de la Pokédex</h2>
+        {!s ? <Spinner /> : entries.length === 0 ? <p className="muted">Sin descripción en español.</p> : (
+          <>
+            {(showAll ? entries : entries.slice(0, 1)).map(([txt, vers]) => (
+              <blockquote key={txt} className="flavor">
+                <p>{txt}</p>
+                <cite>{vers.join(' · ')}</cite>
+              </blockquote>
+            ))}
+            {entries.length > 1 && (
+              <button className="link-btn" onClick={() => setShowAll(!showAll)}>
+                {showAll ? 'Ver menos' : `Ver las ${entries.length} entradas`}
+              </button>
+            )}
+          </>
+        )}
+      </section>
+
+      <section className="panel">
+        <h2>Datos</h2>
+        <dl className="facts">
+          <div><dt>Altura</dt><dd>{p ? `${(p.height / 10).toLocaleString('es')} m` : '—'}</dd></div>
+          <div><dt>Peso</dt><dd>{p ? `${(p.weight / 10).toLocaleString('es')} kg` : '—'}</dd></div>
+          <div><dt>Generación</dt><dd>{gen ? `${gen[1]} · ${gen[2]}` : sp.gen}</dd></div>
+          <div><dt>Exp. base</dt><dd>{p?.base_experience ?? '—'}</dd></div>
+          <div><dt>Ratio captura</dt><dd>{s ? `${s.capture_rate} (${captureChance(s.capture_rate)})` : '—'}</dd></div>
+          <div><dt>Amistad base</dt><dd>{s?.base_happiness ?? '—'}</dd></div>
+          <div><dt>Crecimiento</dt><dd>{s ? GROWTH[s.growth_rate.name] ?? s.growth_rate.name : '—'}</dd></div>
+          <div><dt>Puntos de esfuerzo</dt><dd>{p ? evYield(p) : '—'}</dd></div>
+        </dl>
+      </section>
+
+      <section className="panel">
+        <h2>Habilidades</h2>
+        {!p ? <Spinner /> : (
+          <ul className="abilities">
+            {p.abilities.map((a) => {
+              const [name, desc] = dex.abilities[a.ability.name] ?? [a.ability.name, ''];
+              return (
+                <li key={a.ability.name}>
+                  <div className="ab-name">{name}{a.is_hidden && <span className="tag">Oculta</span>}</div>
+                  {desc && <div className="ab-desc">{desc}</div>}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <section className="panel">
+        <h2>Daño recibido</h2>
+        <Matchups chart={chart} dex={dex} />
+      </section>
+
+      <section className="panel">
+        <h2>Crianza</h2>
+        {!s ? <Spinner /> : (
+          <dl className="facts">
+            <div className="wide">
+              <dt>Género</dt>
+              <dd>
+                {s.gender_rate < 0 ? 'Sin género' : (
+                  <div className="gender">
+                    <div className="gender-bar"><span style={{ width: `${(8 - s.gender_rate) * 12.5}%` }} /></div>
+                    <span className="male">♂ {((8 - s.gender_rate) * 12.5).toLocaleString('es')}%</span>
+                    <span className="female">♀ {(s.gender_rate * 12.5).toLocaleString('es')}%</span>
+                  </div>
+                )}
+              </dd>
+            </div>
+            <div><dt>Grupos huevo</dt><dd>{s.egg_groups.map((g) => EGG_GROUPS[g.name] ?? g.name).join(', ')}</dd></div>
+            <div><dt>Eclosión</dt><dd>{s.hatch_counter != null ? `${s.hatch_counter} ciclos (~${(s.hatch_counter * 257).toLocaleString('es')} pasos)` : '—'}</dd></div>
+          </dl>
+        )}
+      </section>
+    </>
+  );
+}
+
+function captureChance(rate: number) {
+  // Probabilidad aprox. con Poké Ball, PS al máximo y sin estado (fórmula Gen III+).
+  const a = rate / 3;
+  if (a >= 255) return '100%';
+  const b = 65536 / Math.pow(255 / a, 0.25);
+  return `${(Math.pow(b / 65536, 4) * 100).toFixed(1).replace('.', ',')}%`;
+}
+
+function evYield(p: ApiPokemon) {
+  const out = p.stats.map((s, i) => (s.effort ? `${s.effort} ${STAT_NAMES[i]}` : '')).filter(Boolean);
+  return out.join(', ') || '—';
+}
+
+// ---------------------------------------------------------------- Stats
+function statColor(v: number) {
+  if (v < 50) return '#f34444';
+  if (v < 70) return '#ff7f0f';
+  if (v < 90) return '#ffdd57';
+  if (v < 110) return '#a0e515';
+  if (v < 140) return '#23cd5e';
+  return '#00c2b8';
+}
+
+function StatsTab({ dex, stats, p }: { dex: Dex; stats: number[]; p: ApiPokemon | null }) {
+  const total = stats.reduce((a, b) => a + b, 0);
+  const pct = (i: number, v: number) => {
+    const all = dex.species.map((s) => (i < 0 ? s.bst : s.stats[i]));
+    return Math.round((all.filter((x) => x < v).length / all.length) * 100);
+  };
+  return (
+    <>
+      <section className="panel">
+        <h2>Estadísticas base</h2>
+        <div className="stats">
+          {stats.map((v, i) => {
+            const [min, max] = range(i, v);
+            return (
+              <div className="stat-row" key={i}>
+                <span className="stat-name">{STAT_NAMES[i]}</span>
+                <span className="stat-val">{v}</span>
+                <div className="stat-bar"><span style={{ width: `${Math.min(100, (v / 200) * 100)}%`, background: statColor(v) }} /></div>
+                <span className="stat-range" title="Mín – Máx a nivel 100">{min}–{max}</span>
+              </div>
+            );
+          })}
+          <div className="stat-row total">
+            <span className="stat-name">Total</span>
+            <span className="stat-val">{total}</span>
+            <div className="stat-bar"><span style={{ width: `${Math.min(100, (total / 720) * 100)}%`, background: statColor(total / 6) }} /></div>
+            <span className="stat-range" />
+          </div>
+        </div>
+        <p className="muted small">Rango a nivel 100: mínimo con 0 IV, 0 EV y naturaleza desfavorable; máximo con 31 IV, 252 EV y naturaleza favorable.</p>
+      </section>
+      <section className="panel">
+        <h2>Comparado con todos los Pokémon</h2>
+        <div className="percentiles">
+          {[...stats.map((v, i) => [i, v]), [-1, total]].map(([i, v]) => (
+            <div key={i} className="pct">
+              <span className="pct-num">{pct(i, v)}%</span>
+              <span className="pct-label">{i < 0 ? 'Total' : STAT_NAMES[i]}</span>
+            </div>
+          ))}
+        </div>
+        <p className="muted small">Porcentaje de Pokémon (formas base) con un valor menor.</p>
+      </section>
+      {!p && <Spinner />}
+    </>
+  );
+}
+
+function range(i: number, b: number): [number, number] {
+  if (i === 0) return b === 1 ? [1, 1] : [2 * b + 110, 2 * b + 204]; // Shedinja siempre 1 PS
+  return [Math.floor((2 * b + 5) * 0.9), Math.floor((2 * b + 99) * 1.1)];
+}
+
+// ---------------------------------------------------------------- Evolución
+function EvoTab({ dex, chain, current }: { dex: Dex; chain: EvoNode; current: string }) {
+  if (chain.evolves_to.length === 0) {
+    return (
+      <section className="panel">
+        <EvoCard dex={dex} slug={chain.species.name} current={current} />
+        <p className="muted center">Este Pokémon no evoluciona.</p>
+      </section>
+    );
+  }
+  return (
+    <section className="panel">
+      <EvoBranch dex={dex} node={chain} current={current} />
+    </section>
+  );
+}
+
+function EvoBranch({ dex, node, current }: { dex: Dex; node: EvoNode; current: string }) {
+  return (
+    <div className="evo-branch">
+      <EvoCard dex={dex} slug={node.species.name} current={current} />
+      {node.evolves_to.length > 0 && (
+        <div className={`evo-children${node.evolves_to.length > 1 ? ' many' : ''}`}>
+          {node.evolves_to.map((child) => (
+            <div className="evo-child" key={child.species.name}>
+              <div className="evo-arrow">
+                <span className="arrow">↓</span>
+                {evoTexts(child.evolution_details, dex).map((t) => {
+                  const itemName = child.evolution_details.find((d) => d.item)?.item?.name;
+                  return (
+                    <span key={t} className="evo-cond">
+                      {itemName && t.includes(dex.items[itemName] ?? '§') && <img src={itemSprite(itemName)} alt="" width={24} height={24} />}
+                      {t}
+                    </span>
+                  );
+                })}
+              </div>
+              <EvoBranch dex={dex} node={child} current={current} />
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function EvoCard({ dex, slug, current }: { dex: Dex; slug: string; current: string }) {
+  const s = dex.bySlug.get(slug);
+  if (!s) return <div className="evo-card">{slug}</div>;
+  return (
+    <a href={`#/p/${s.slug}`} className={`evo-card${s.slug === current ? ' current' : ''}`}>
+      <img src={artwork(s.id)} alt="" loading="lazy" width={88} height={88} />
+      <span className="evo-num">{pad(s.id)}</span>
+      <span className="evo-name">{s.name}</span>
+    </a>
+  );
+}
+
+// ---------------------------------------------------------------- Movimientos
+function MovesTab({ dex, p, types }: { dex: Dex; p: ApiPokemon; types: string[] }) {
+  const vgOrder = useMemo(() => new Map(dex.versionGroups.map(([n], i) => [n, i])), [dex]);
+  const groups = useMemo(() => {
+    const set = new Set<string>();
+    p.moves.forEach((m) => m.version_group_details.forEach((d) => set.add(d.version_group.name)));
+    return [...set].sort((a, b) => (vgOrder.get(b) ?? -1) - (vgOrder.get(a) ?? -1));
+  }, [p, vgOrder]);
+  const [vg, setVg] = useState(groups[0]);
+  const [method, setMethod] = useState('level-up');
+  const [open, setOpen] = useState<string | null>(null);
+  const activeVg = groups.includes(vg) ? vg : groups[0];
+
+  const rows = useMemo(() => {
+    const out: { name: string; level: number }[] = [];
+    const counts: Record<string, number> = {};
+    for (const m of p.moves) {
+      for (const d of m.version_group_details) {
+        if (d.version_group.name !== activeVg) continue;
+        const meth = METHODS.some(([k]) => k === d.move_learn_method.name) ? d.move_learn_method.name : 'other';
+        counts[meth] = (counts[meth] ?? 0) + 1;
+        if (meth === method) out.push({ name: m.move.name, level: d.level_learned_at });
+      }
+    }
+    const nameOf = (n: string) => dex.moves[n]?.[0] ?? n;
+    out.sort((a, b) => (method === 'level-up' ? a.level - b.level : 0) || nameOf(a.name).localeCompare(nameOf(b.name), 'es'));
+    return { list: out, counts };
+  }, [p, activeVg, method, dex]);
+
+  if (!groups.length) return <p className="muted">No hay datos de movimientos para esta forma.</p>;
+  const vgLabel = (n: string) => dex.versionGroups.find(([v]) => v === n)?.[2] ?? n;
+
+  return (
+    <section className="panel">
+      <label className="select-label">
+        Juego
+        <select value={activeVg} onChange={(e) => setVg(e.target.value)}>
+          {groups.map((g) => <option key={g} value={g}>{vgLabel(g)}</option>)}
+        </select>
+      </label>
+      <div className="segmented">
+        {METHODS.map(([k, l]) => (
+          <button key={k} className={method === k ? 'on' : ''} onClick={() => setMethod(k)} disabled={!rows.counts[k]}>
+            {l} <small>{rows.counts[k] ?? 0}</small>
+          </button>
+        ))}
+      </div>
+      {rows.list.length === 0 ? <p className="muted">Ninguno en este juego.</p> : (
+        <div className="moves">
+          <div className="move-row head">
+            {method === 'level-up' && <span className="mv-lv">Nv.</span>}
+            <span className="mv-name">Movimiento</span>
+            <span className="mv-num">Pot.</span>
+            <span className="mv-num">Prec.</span>
+            <span className="mv-num">PP</span>
+          </div>
+          {rows.list.map((r, i) => {
+            const m = dex.moves[r.name];
+            const key = `${r.name}-${r.level}-${i}`;
+            const stab = m && m[2] !== 's' && types.includes(m[1]);
+            return (
+              <div key={key} className={`move-row${open === key ? ' open' : ''}`} onClick={() => setOpen(open === key ? null : key)}>
+                {method === 'level-up' && <span className="mv-lv">{r.level || '—'}</span>}
+                <span className="mv-name">
+                  <span className="mv-title">{m?.[0] ?? r.name}{stab && <span className="stab" title="Mismo tipo (STAB)">★</span>}</span>
+                  {m && (
+                    <span className="mv-meta">
+                      <TypeBadge type={m[1]} dex={dex} small />
+                      <MoveClass c={m[2]} />
+                    </span>
+                  )}
+                </span>
+                <span className="mv-num">{m?.[3] ?? '—'}</span>
+                <span className="mv-num">{m?.[4] ?? '—'}</span>
+                <span className="mv-num">{m?.[5] ?? '—'}</span>
+                {open === key && m?.[7] && <span className="mv-desc">{m[7]}{m[6] ? ` Prioridad ${m[6] > 0 ? '+' : ''}${m[6]}.` : ''}</span>}
+              </div>
+            );
+          })}
+        </div>
+      )}
+      <p className="muted small">★ = mismo tipo que el Pokémon (bonus STAB ×1,5). Toca un movimiento para ver su descripción.</p>
+    </section>
+  );
+}
