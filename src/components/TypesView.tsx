@@ -17,8 +17,8 @@ export function TypesView({ dex }: { dex: Dex }) {
   return (
     <div className="page types-view">
       <header className="list-header">
-        <h1>Tipos</h1>
-        <p className="muted">Elige uno o dos tipos para ver debilidades, resistencias y cobertura ofensiva.</p>
+        <h1>Types</h1>
+        <p className="muted">Pick one or two types to see weaknesses, resistances and offensive coverage.</p>
       </header>
       <div className={`chips type-filter types-picker${sel.length ? ' has-sel' : ''}`}>
         {Object.keys(dex.types).map((t) => (
@@ -28,17 +28,17 @@ export function TypesView({ dex }: { dex: Dex }) {
 
       {def && (
         <section className="panel">
-          <h2>Al defender</h2>
+          <h2>Defending</h2>
           <Matchups chart={def} dex={dex} />
         </section>
       )}
 
       {sel.map((t) => {
         const off = offensiveChart(dex, t);
-        const groups: [number, string][] = [[2, 'Súper eficaz contra'], [0.5, 'Poco eficaz contra'], [0, 'Sin efecto contra']];
+        const groups: [number, string][] = [[2, 'Super effective against'], [0.5, 'Not very effective against'], [0, 'No effect on']];
         return (
           <section className="panel" key={t}>
-            <h2 className="h2-badge">Atacando con <TypeBadge type={t} dex={dex} /></h2>
+            <h2 className="h2-badge">Attacking with <TypeBadge type={t} dex={dex} /></h2>
             {groups.map(([m, label]) => {
               const list = Object.keys(off).filter((d) => off[d] === m);
               if (!list.length) return null;
@@ -58,9 +58,9 @@ export function TypesView({ dex }: { dex: Dex }) {
 
       {sel.length > 0 && (
         <section className="panel">
-          <h2>Pokémon {sel.map((t) => dex.types[t].es).join(' / ')} <span className="muted">({matches.length})</span></h2>
+          <h2>Pokémon {sel.map((t) => dex.types[t]?.name).join(' / ')} <span className="muted">({matches.length})</span></h2>
           {matches.length === 0 ? (
-            <p className="muted">No existe ningún Pokémon con esta combinación (sin contar formas regionales).</p>
+            <p className="muted">No Pokémon has this type combination (regional forms not counted).</p>
           ) : (
             <div className="mini-grid">
               {matches.map((s) => (

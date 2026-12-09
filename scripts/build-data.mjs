@@ -1,10 +1,10 @@
 // Genera public/data/dex.json a partir de la API GraphQL de PokeAPI.
 // Se ejecuta en build (npm run data), así la app carga UN solo archivo
-// con todo el índice en español y funciona offline.
+// con todo el índice en inglés y funciona offline.
 import { writeFile, mkdir } from 'node:fs/promises';
 
 const ENDPOINT = 'https://graphql.pokeapi.co/v1beta2';
-const ES = '{language:{name:{_eq:"es"}}}';
+const EN = '{language:{name:{_eq:"en"}}}';
 
 async function gql(query) {
   for (let attempt = 1; attempt <= 3; attempt++) {
@@ -31,7 +31,7 @@ console.log('Descargando especies…');
 const { pokemonspecies } = await gql(`{
   pokemonspecies(order_by:{id:asc}) {
     id name generation_id is_legendary is_mythical is_baby
-    pokemonspeciesnames(where:${ES}) { name genus }
+    pokemonspeciesnames(where:${EN}) { name genus }
     pokemons(where:{is_default:{_eq:true}}) {
       pokemontypes(order_by:{slot:asc}) { type { name } }
       pokemonstats { base_stat stat { name } }
@@ -50,14 +50,14 @@ const species = pokemonspecies.map((s) => {
 
 console.log('Descargando tipos…');
 const { type, typeefficacy } = await gql(`{
-  type(where:{id:{_lt:10000}}, order_by:{id:asc}) { id name typenames(where:${ES}) { name } }
+  type(where:{id:{_lt:10000}}, order_by:{id:asc}) { id name typenames(where:${EN}) { name } }
   typeefficacy { damage_type_id target_type_id damage_factor }
 }`);
 const typeById = Object.fromEntries(type.map((t) => [t.id, t.name]));
 const types = {};
 for (const t of type) {
   if (t.name === 'unknown' || t.name === 'shadow' || t.name === 'stellar') continue;
-  types[t.name] = { es: t.typenames[0]?.name ?? t.name, atk: {} };
+  types[t.name] = { name: t.typenames[0]?.name ?? t.name, atk: {} };
 }
 for (const e of typeefficacy) {
   const a = typeById[e.damage_type_id];
@@ -69,8 +69,8 @@ console.log('Descargando movimientos…');
 const { move } = await gql(`{
   move(order_by:{id:asc}) {
     name power accuracy pp priority type { name } movedamageclass { name }
-    movenames(where:${ES}) { name }
-    moveflavortexts(where:${ES}, order_by:{version_group_id:desc}, limit:1) { flavor_text }
+    movenames(where:${EN}) { name }
+    moveflavortexts(where:${EN}, order_by:{version_group_id:desc}, limit:4) { flavor_text }
   }
 }`);
 const moves = {};
@@ -80,11 +80,12 @@ for (const m of move) {
     m.movenames[0]?.name ?? m.name,
     m.type?.name ?? 'normal',
     m.movedamageclass?.name?.[0] ?? 's', // p / s / s(tatus) -> se resuelve abajo
-    m.power,
-    m.accuracy,
+    m.power || null, // PokeAPI guarda algunos movimientos de estado con potencia/precisión 0 en vez de null
+    m.accuracy || null,
     m.pp,
     m.priority,
-    clean(m.moveflavortexts[0]?.flavor_text),
+    // Los juegos nuevos describen los movimientos eliminados como "no se puede usar": se usa la descripción anterior
+    clean((m.moveflavortexts.find((f) => !/can.?t be used|cannot be used/i.test(f.flavor_text)) ?? m.moveflavortexts[0])?.flavor_text),
   ];
   const dc = m.movedamageclass?.name;
   moves[m.name][2] = dc === 'physical' ? 'f' : dc === 'special' ? 'e' : 's';
@@ -94,8 +95,8 @@ console.log('Descargando habilidades…');
 const { ability } = await gql(`{
   ability(order_by:{id:asc}) {
     name
-    abilitynames(where:${ES}) { name }
-    abilityflavortexts(where:${ES}, order_by:{version_group_id:desc}, limit:1) { flavor_text }
+    abilitynames(where:${EN}) { name }
+    abilityflavortexts(where:${EN}, order_by:{version_group_id:desc}, limit:1) { flavor_text }
   }
 }`);
 const abilities = {};
@@ -104,10 +105,10 @@ for (const a of ability) abilities[a.name] = [a.abilitynames[0]?.name ?? a.name,
 console.log('Descargando objetos de evolución y versiones…');
 const { pokemonevolution, versiongroup } = await gql(`{
   pokemonevolution { evolution_item_id held_item_id }
-  versiongroup(order_by:{order:asc}) { name generation_id versions { name versionnames(where:${ES}) { name } } }
+  versiongroup(order_by:{order:asc}) { name generation_id versions { name versionnames(where:${EN}) { name } } }
 }`);
 const itemIds = [...new Set(pokemonevolution.flatMap((e) => [e.evolution_item_id, e.held_item_id]).filter(Boolean))];
-const { item } = await gql(`{ item(where:{id:{_in:[${itemIds.join(',')}]}}) { name itemnames(where:${ES}) { name } } }`);
+const { item } = await gql(`{ item(where:{id:{_in:[${itemIds.join(',')}]}}) { name itemnames(where:${EN}) { name } } }`);
 const items = Object.fromEntries(item.map((i) => [i.name, i.itemnames[0]?.name ?? i.name]));
 
 const versionGroups = versiongroup.map((v) => [

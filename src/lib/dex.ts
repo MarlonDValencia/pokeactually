@@ -15,7 +15,7 @@ export interface Species {
   search: string; // texto normalizado para búsqueda
 }
 export interface TypeInfo {
-  es: string;
+  name: string;
   atk: Record<string, number>; // multiplicadores != 1 al atacar
 }
 // [nombre, tipo, clase (f/e/s), poder, precisión, pp, prioridad, descripción]
@@ -41,7 +41,7 @@ let promise: Promise<Dex> | null = null;
 export function loadDex(): Promise<Dex> {
   promise ??= fetch(`${import.meta.env.BASE_URL}data/dex.json`)
     .then((r) => {
-      if (!r.ok) throw new Error(`No se pudo cargar la Pokédex (${r.status})`);
+      if (!r.ok) throw new Error(`Couldn't load the Pokédex (${r.status})`);
       return r.json();
     })
     .then((raw) => {
@@ -75,12 +75,12 @@ export function useDex(): { dex: Dex | null; error: string | null } {
 }
 
 export const GENERATIONS: [number, string, string][] = [
-  [1, 'I', 'Kanto'], [2, 'II', 'Johto'], [3, 'III', 'Hoenn'], [4, 'IV', 'Sinnoh'], [5, 'V', 'Teselia'],
+  [1, 'I', 'Kanto'], [2, 'II', 'Johto'], [3, 'III', 'Hoenn'], [4, 'IV', 'Sinnoh'], [5, 'V', 'Unova'],
   [6, 'VI', 'Kalos'], [7, 'VII', 'Alola'], [8, 'VIII', 'Galar'], [9, 'IX', 'Paldea'],
 ];
 
-export const STAT_NAMES = ['PS', 'Ataque', 'Defensa', 'At. Esp.', 'Def. Esp.', 'Velocidad'];
-export const STAT_SHORT = ['PS', 'Atq', 'Def', 'AtE', 'DfE', 'Vel'];
+export const STAT_NAMES = ['HP', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'];
+export const STAT_SHORT = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'];
 
 export const pad = (n: number) => `#${String(n).padStart(4, '0')}`;
 

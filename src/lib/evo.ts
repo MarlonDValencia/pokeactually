@@ -4,54 +4,54 @@ import type { Dex } from './dex';
 const pretty = (s: string) => s.replace(/-/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 
 const TRIGGERS: Record<string, string> = {
-  shed: 'Muda (hueco en el equipo + Poké Ball)',
-  spin: 'Girar con un dulce',
-  'tower-of-darkness': 'Torre de la Oscuridad',
-  'tower-of-waters': 'Torre del Agua',
-  'three-critical-hits': '3 golpes críticos en un combate',
-  'take-damage': 'Recibir daño y pasar bajo el arco',
-  'agile-style-move': 'Usar movimiento en estilo rápido',
-  'strong-style-move': 'Usar movimiento en estilo fuerte',
-  'recoil-damage': 'Recibir daño por retroceso',
-  'use-move': 'Usar un movimiento',
-  'three-defeated-bisharp': 'Derrotar 3 Bisharp líderes',
-  'gimmighoul-coins': 'Reunir 999 monedas de Gimmighoul',
-  other: 'Condición especial',
+  shed: 'Shed (empty party slot + Poké Ball)',
+  spin: 'Spin while holding a Sweet',
+  'tower-of-darkness': 'Tower of Darkness',
+  'tower-of-waters': 'Tower of Waters',
+  'three-critical-hits': '3 critical hits in one battle',
+  'take-damage': 'Take damage, then walk under the arch',
+  'agile-style-move': 'Use a move in Agile Style',
+  'strong-style-move': 'Use a move in Strong Style',
+  'recoil-damage': 'Take recoil damage',
+  'use-move': 'Use a move',
+  'three-defeated-bisharp': 'Defeat 3 Bisharp leaders',
+  'gimmighoul-coins': 'Collect 999 Gimmighoul Coins',
+  other: 'Special condition',
 };
 
-/** Texto en español de una condición de evolución. */
+/** Texto (en inglés) de una condición de evolución. */
 export function evoText(d: EvoDetail, dex: Dex): string {
   const parts: string[] = [];
   const t = d.trigger?.name;
   const item = (n?: string) => (n ? dex.items[n] ?? pretty(n) : '');
   const sp = (n?: string) => (n ? dex.bySlug.get(n)?.name ?? pretty(n) : '');
 
-  if (t === 'level-up') parts.push(d.min_level ? `Nv. ${d.min_level}` : 'Subir de nivel');
-  else if (t === 'trade') parts.push('Intercambio');
+  if (t === 'level-up') parts.push(d.min_level ? `Lv. ${d.min_level}` : 'Level up');
+  else if (t === 'trade') parts.push('Trade');
   else if (t === 'use-item') parts.push(item(d.item?.name));
   else if (t) parts.push(TRIGGERS[t] ?? pretty(t));
 
   if (d.item && t !== 'use-item') parts.push(item(d.item.name));
-  if (d.held_item) parts.push(`con ${item(d.held_item.name)}`);
-  if (d.min_happiness) parts.push('con amistad alta');
-  if (d.min_affection) parts.push('con afecto alto');
-  if (d.min_beauty) parts.push('con belleza alta');
-  if (d.known_move) parts.push(`sabiendo ${dex.moves[d.known_move.name]?.[0] ?? pretty(d.known_move.name)}`);
-  if (d.known_move_type) parts.push(`con mov. tipo ${dex.types[d.known_move_type.name]?.es ?? d.known_move_type.name}`);
-  if (d.time_of_day === 'day') parts.push('de día');
-  if (d.time_of_day === 'night') parts.push('de noche');
-  if (d.time_of_day === 'dusk') parts.push('al atardecer');
-  if (d.gender === 1) parts.push('(hembra)');
-  if (d.gender === 2) parts.push('(macho)');
-  if (d.location) parts.push('en un lugar concreto');
-  if (d.needs_overworld_rain) parts.push('con lluvia');
-  if (d.party_species) parts.push(`con ${sp(d.party_species.name)} en el equipo`);
-  if (d.party_type) parts.push(`con tipo ${dex.types[d.party_type.name]?.es ?? d.party_type.name} en el equipo`);
-  if (d.trade_species) parts.push(`por ${sp(d.trade_species.name)}`);
-  if (d.relative_physical_stats === 1) parts.push('(Atq > Def)');
-  if (d.relative_physical_stats === -1) parts.push('(Atq < Def)');
-  if (d.relative_physical_stats === 0) parts.push('(Atq = Def)');
-  if (d.turn_upside_down) parts.push('con la consola boca abajo');
+  if (d.held_item) parts.push(`holding ${item(d.held_item.name)}`);
+  if (d.min_happiness) parts.push('with high friendship');
+  if (d.min_affection) parts.push('with high affection');
+  if (d.min_beauty) parts.push('with high beauty');
+  if (d.known_move) parts.push(`knowing ${dex.moves[d.known_move.name]?.[0] ?? pretty(d.known_move.name)}`);
+  if (d.known_move_type) parts.push(`knowing a ${dex.types[d.known_move_type.name]?.name ?? d.known_move_type.name}-type move`);
+  if (d.time_of_day === 'day') parts.push('during the day');
+  if (d.time_of_day === 'night') parts.push('at night');
+  if (d.time_of_day === 'dusk') parts.push('at dusk');
+  if (d.gender === 1) parts.push('(female)');
+  if (d.gender === 2) parts.push('(male)');
+  if (d.location) parts.push('at a specific location');
+  if (d.needs_overworld_rain) parts.push('while raining');
+  if (d.party_species) parts.push(`with ${sp(d.party_species.name)} in the party`);
+  if (d.party_type) parts.push(`with a ${dex.types[d.party_type.name]?.name ?? d.party_type.name}-type in the party`);
+  if (d.trade_species) parts.push(`for ${sp(d.trade_species.name)}`);
+  if (d.relative_physical_stats === 1) parts.push('(Atk > Def)');
+  if (d.relative_physical_stats === -1) parts.push('(Atk < Def)');
+  if (d.relative_physical_stats === 0) parts.push('(Atk = Def)');
+  if (d.turn_upside_down) parts.push('holding the console upside down');
   return parts.filter(Boolean).join(' ');
 }
 
@@ -60,8 +60,8 @@ export function evoTexts(details: EvoDetail[], dex: Dex): string[] {
 }
 
 export const FORM_LABELS: [RegExp, string][] = [
-  [/-mega-x$/, 'Mega X'], [/-mega-y$/, 'Mega Y'], [/-mega$/, 'Mega'], [/-gmax$/, 'Gigamax'],
-  [/-alola/, 'Alola'], [/-galar/, 'Galar'], [/-hisui/, 'Hisui'], [/-paldea/, 'Paldea'], [/-primal$/, 'Primigenio'],
+  [/-mega-x$/, 'Mega X'], [/-mega-y$/, 'Mega Y'], [/-mega$/, 'Mega'], [/-gmax$/, 'Gigantamax'],
+  [/-alola/, 'Alola'], [/-galar/, 'Galar'], [/-hisui/, 'Hisui'], [/-paldea/, 'Paldea'], [/-primal$/, 'Primal'],
 ];
 export function formLabel(pokemonName: string, speciesSlug: string): string {
   for (const [re, label] of FORM_LABELS) if (re.test(pokemonName)) {
@@ -73,21 +73,21 @@ export function formLabel(pokemonName: string, speciesSlug: string): string {
 }
 
 export const EGG_GROUPS: Record<string, string> = {
-  monster: 'Monstruo', water1: 'Agua 1', water2: 'Agua 2', water3: 'Agua 3', bug: 'Bicho', flying: 'Volador',
-  ground: 'Campo', fairy: 'Hada', plant: 'Planta', humanshape: 'Humanoide', mineral: 'Mineral',
-  indeterminate: 'Amorfo', ditto: 'Ditto', dragon: 'Dragón', 'no-eggs': 'Desconocido',
+  monster: 'Monster', water1: 'Water 1', water2: 'Water 2', water3: 'Water 3', bug: 'Bug', flying: 'Flying',
+  ground: 'Field', fairy: 'Fairy', plant: 'Grass', humanshape: 'Human-Like', mineral: 'Mineral',
+  indeterminate: 'Amorphous', ditto: 'Ditto', dragon: 'Dragon', 'no-eggs': 'Undiscovered',
 };
 export const GROWTH: Record<string, string> = {
-  slow: 'Lento', medium: 'Medio', fast: 'Rápido', 'medium-slow': 'Parabólico',
-  'slow-then-very-fast': 'Errático', 'fast-then-very-slow': 'Fluctuante',
+  slow: 'Slow', medium: 'Medium Fast', fast: 'Fast', 'medium-slow': 'Medium Slow',
+  'slow-then-very-fast': 'Erratic', 'fast-then-very-slow': 'Fluctuating',
 };
 // Formas de aprender movimientos, en el orden en que se muestran.
 // PokeAPI agrega métodos nuevos con cada juego (p. ej. `train` en Pokémon Champions),
-// así que los desconocidos también se muestran, al final y con el nombre en inglés.
+// así que los desconocidos también se muestran, al final y con el nombre de PokeAPI.
 export const METHODS: [string, string][] = [
-  ['level-up', 'Nivel'], ['machine', 'MT'], ['egg', 'Huevo'], ['tutor', 'Tutor'],
-  ['reminder', 'Recordador'], ['train', 'Entrenamiento'], ['form-change', 'Cambio de forma'],
-  ['zygarde-cube', 'Cubo Zygarde'], ['light-ball-egg', 'Huevo (Bola Luminosa)'],
+  ['level-up', 'Level'], ['machine', 'TM'], ['egg', 'Egg'], ['tutor', 'Tutor'],
+  ['reminder', 'Reminder'], ['train', 'Training'], ['form-change', 'Form change'],
+  ['zygarde-cube', 'Zygarde Cube'], ['light-ball-egg', 'Egg (Light Ball)'],
 ];
 export const methodLabel = (m: string) => METHODS.find(([k]) => k === m)?.[1] ?? pretty(m);
 export const methodRank = (m: string) => {
@@ -97,5 +97,5 @@ export const methodRank = (m: string) => {
 
 // Grupos de versiones que PokeAPI aún no tiene traducidos.
 const VG_FALLBACK: Record<string, string> = { champions: 'Pokémon Champions' };
-export const versionGroupLabel = (slug: string, es: string | undefined) =>
-  es && es !== slug ? es : VG_FALLBACK[slug] ?? pretty(slug);
+export const versionGroupLabel = (slug: string, name: string | undefined) =>
+  name && name !== slug ? name : VG_FALLBACK[slug] ?? pretty(slug);

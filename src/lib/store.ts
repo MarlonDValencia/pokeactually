@@ -35,7 +35,7 @@ export function useFavorites() {
   return { favs, isFav: (id: number) => favs.includes(id), toggle };
 }
 
-// ---------- Router por hash: #/, #/p/pikachu, #/favoritos, #/tipos ----------
+// ---------- Router por hash: #/, #/p/pikachu, #/m/surf, #/favorites, #/battle, #/types ----------
 const getHash = () => window.location.hash.replace(/^#\/?/, '');
 const subscribeHash = (f: () => void) => {
   window.addEventListener('hashchange', f);
@@ -59,5 +59,5 @@ window.addEventListener('hashchange', () => {
   if (replacing) replacing = false;
   else navigated = true;
 });
-/** Atrás dentro de la app; si se abrió un enlace directo, vuelve a la lista. */
-export const back = () => (navigated ? history.back() : go('/'));
+/** Atrás dentro de la app; si se abrió un enlace directo, va a `fallback` (por defecto, la Pokédex). */
+export const back = (fallback = '/') => (navigated ? history.back() : go(fallback));

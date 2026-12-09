@@ -10,7 +10,7 @@ export function getJson<T>(url: string): Promise<T> {
   let p = memo.get(full);
   if (!p) {
     p = fetch(full).then((r) => {
-      if (!r.ok) throw new Error(`Error ${r.status} al cargar ${full}`);
+      if (!r.ok) throw new Error(`Error ${r.status} loading ${full}`);
       return r.json();
     });
     p.catch(() => memo.delete(full));
@@ -26,7 +26,7 @@ export function useJson<T>(url: string | null): { data: T | null; error: string 
     let alive = true;
     getJson<T>(url).then(
       (data) => alive && setState({ url, data, error: null }),
-      (e) => alive && setState({ url, data: null, error: navigator.onLine ? String(e.message ?? e) : 'Sin conexión: este Pokémon aún no está guardado offline.' }),
+      (e) => alive && setState({ url, data: null, error: navigator.onLine ? String(e.message ?? e) : "You're offline and this data isn't saved for offline use yet." }),
     );
     return () => { alive = false; };
   }, [url]);
@@ -97,3 +97,11 @@ export interface EvoNode {
   evolves_to: EvoNode[];
 }
 export interface ApiEvolutionChain { id: number; chain: EvoNode }
+
+export interface ApiMove {
+  id: number;
+  name: string;
+  effect_chance: number | null;
+  generation: Named;
+  learned_by_pokemon: Named[];
+}

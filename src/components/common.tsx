@@ -11,7 +11,7 @@ export function TypeBadge({ type, dex, small }: { type: string; dex: Dex; small?
       className={`type-badge${small ? ' small' : ''}`}
       style={{ background: typeColor(type), color: typeOnColor(type) }}
     >
-      {dex.types[type]?.es ?? type}
+      {dex.types[type]?.name ?? type}
     </span>
   );
 }
@@ -26,7 +26,7 @@ export function TypeChip({ type, dex, on, onClick }: { type: string; dex: Dex; o
       onClick={onClick}
     >
       <img className="type-icon" src={typeIcon(type)} alt="" width={18} height={18} />
-      {dex.types[type]?.es ?? type}
+      {dex.types[type]?.name ?? type}
     </button>
   );
 }
@@ -37,7 +37,7 @@ export function PokemonCard({ s, dex, fav }: { s: Species; dex: Dex; fav: boolea
     <a className="card" href={`#/p/${s.slug}`} style={{ '--c': c } as CSSProperties}>
       <div className="card-top">
         <span className="card-num num">{pad(s.id)}</span>
-        {fav && <StarIcon className="card-fav" weight="fill" size={14} aria-label="Favorito" />}
+        {fav && <StarIcon className="card-fav" weight="fill" size={14} aria-label="Favorite" />}
       </div>
       <img className="card-img" src={artwork(s.id)} alt="" loading="lazy" decoding="async" width={120} height={120} />
       <div className="card-name">{s.name}</div>
@@ -52,7 +52,7 @@ export function PokemonCard({ s, dex, fav }: { s: Species; dex: Dex; fav: boolea
 
 export function SkeletonLines({ lines = 3 }: { lines?: number }) {
   return (
-    <div className="sk-lines" role="status" aria-label="Cargando">
+    <div className="sk-lines" role="status" aria-label="Loading">
       {Array.from({ length: lines }, (_, i) => (
         <span key={i} className="sk sk-line" style={{ width: i === lines - 1 ? '60%' : '100%' }} />
       ))}
@@ -62,7 +62,7 @@ export function SkeletonLines({ lines = 3 }: { lines?: number }) {
 
 export function SkeletonGrid({ count = 12 }: { count?: number }) {
   return (
-    <div className="list-view" role="status" aria-label="Cargando Pokédex">
+    <div className="list-view" role="status" aria-label="Loading Pokédex">
       <header className="list-header">
         <span className="sk sk-title" />
         <span className="sk sk-search" />
@@ -83,7 +83,7 @@ export function SkeletonGrid({ count = 12 }: { count?: number }) {
 
 export function SkeletonEvo() {
   return (
-    <section className="panel sk-evo" role="status" aria-label="Cargando evoluciones">
+    <section className="panel sk-evo" role="status" aria-label="Loading evolutions">
       {[0, 1, 2].map((i) => (
         <div key={i} className="sk-evo-node">
           <span className="sk sk-circle" />
@@ -96,7 +96,7 @@ export function SkeletonEvo() {
 
 export function SkeletonRows({ rows = 8 }: { rows?: number }) {
   return (
-    <section className="panel" role="status" aria-label="Cargando movimientos">
+    <section className="panel" role="status" aria-label="Loading moves">
       <span className="sk sk-search" />
       <div className="sk-rows">
         {Array.from({ length: rows }, (_, i) => (
@@ -111,7 +111,7 @@ export function SkeletonRows({ rows = 8 }: { rows?: number }) {
 }
 
 // Colores de las tres clases de movimiento. El texto se calcula por contraste igual que en los tipos.
-const CLASS: Record<string, [string, string]> = { f: ['Físico', '#eb5628'], e: ['Especial', '#375ab2'], s: ['Estado', '#8a8a8a'] };
+const CLASS: Record<string, [string, string]> = { f: ['Physical', '#eb5628'], e: ['Special', '#375ab2'], s: ['Status', '#8a8a8a'] };
 export function MoveClass({ c }: { c: 'f' | 'e' | 's' }) {
   const [label, color] = CLASS[c];
   return <span className="move-class" style={{ background: color, color: onColor(color) }} title={label}>{label}</span>;

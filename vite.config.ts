@@ -15,8 +15,8 @@ export default defineConfig({
       manifest: {
         name: 'Pokéctually',
         short_name: 'Pokéctually',
-        description: 'Pokédex completa, en español, sin anuncios ni muros de pago.',
-        lang: 'es',
+        description: 'A complete Pokédex with a battle damage calculator. No ads, no paywalls.',
+        lang: 'en',
         display: 'standalone',
         orientation: 'portrait',
         background_color: '#121216',

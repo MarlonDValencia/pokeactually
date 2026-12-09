@@ -3,7 +3,7 @@ import { fmtMult } from '../lib/types';
 import { TypeBadge } from './common';
 
 const GROUPS: [number, string][] = [
-  [4, 'Muy débil'], [2, 'Débil'], [0.5, 'Resiste'], [0.25, 'Resiste mucho'], [0, 'Inmune'],
+  [4, 'Very weak'], [2, 'Weak'], [0.5, 'Resists'], [0.25, 'Strongly resists'], [0, 'Immune'],
 ];
 
 export function Matchups({ chart, dex }: { chart: Record<string, number>; dex: Dex }) {
